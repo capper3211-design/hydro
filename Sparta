@@ -1,0 +1,41 @@
+import socket
+import _thread
+
+# Configuration
+LOCAL_HOST = '0.0.0.0'  # Listen on all interfaces
+LOCAL_PORT = 8080       # The port you connect to
+ALLOWED_IP = '123.45.67.89' # CHANGE THIS to your actual home/client IP
+
+def proxy_thread(conn, addr):
+    # --- SECURITY GATE ---
+    if addr[0] != ALLOWED_IP:
+        print(f"Unauthorized access attempt from {addr[0]}")
+        conn.close()
+        return
+
+    try:
+        # For a basic HTTP proxy, we'd parse the destination from the first packet
+        data = conn.recv(4096)
+        # This is a simplified logic: you would need to parse headers 
+        # to find the remote destination (host/port)
+        print(f"Request received from {addr[0]}")
+        
+        # ... logic to forward data to the destination ...
+        
+    except Exception as e:
+        print(f"Error: {e}")
+    finally:
+        conn.close()
+
+def start_server():
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.bind((LOCAL_HOST, LOCAL_PORT))
+    server.listen(5)
+    print(f"[*] Proxy listening on {LOCAL_PORT}... Restricted to {ALLOWED_IP}")
+
+    while True:
+        conn, addr = server.accept()
+        _thread.start_new_thread(proxy_thread, (conn, addr))
+
+if __name__ == "__main__":
+    start_server()
